@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "exports": {
+    ".": "./plugin/index.js",
+    "./server": "./plugin/server.js"
+  },
   "scripts": {
     "test": "node --test test/unit/*.test.js",
     "test:unit": "node --test test/unit/*.test.js",
