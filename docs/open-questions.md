@@ -30,6 +30,15 @@ Mailgun-regels zijn `confidence:"medium"` en gemarkeerd als niet vendor-verified
 
 De brief voorziet expliciet: "Zo niet, dan blijven `context` en `http.request` de dekking." Gemeten: interne Code Mode-toolcalls (`tools.shell(...)`) vuren geen `execute.before/after`. De gap wordt gedocumenteerd; geen blokkade.
 
-## Q5 — Licentie en plugin-id
+## Q5 — Licentie en plugin-id — opgelost
 
-Niet gekozen, conform sectie 3 ("eerst vragen"). `LICENSE` bevat een TODO; id blijft `secret-guard`.
+MIT-licentie toegevoegd (keuze gebruiker), plugin-id blijft `secret-guard`.
+
+## Q6 — `server.js` naast `index.js` — expliciet toegestaan
+
+Harde randvoorwaarde 7 zei: geen losse `server.js` naast `index.js`. De gebruiker
+koos er expliciet voor om die regel te overtreden zodat `opencode plugin add`
+werkt. De officiële v2-builddocs noemen `server` (anders `index`) als root-
+entrypoint; `plugin/server.js` is daarom een zuivere re-export van `index.js`,
+zonder eigen exports of bijeffecten. `check-no-deps.js` staat dit ene bestand
+toe en blokkeert `tui.js`/`rpc.js`.

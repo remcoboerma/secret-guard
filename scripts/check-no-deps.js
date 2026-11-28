@@ -27,7 +27,9 @@ export function check() {
   for (const key of ["dependencies", "peerDependencies", "devDependencies", "optionalDependencies"]) {
     if (key in pkg && Object.keys(pkg[key] || {}).length > 0) issues.push("plugin/package.json has " + key);
   }
-  const top = readdirSync(PLUGIN).filter((name) => name.endsWith(".js") && name !== "index.js");
+  // server.js is een expliciet toegestane afwijking (opencode plugin add).
+  const allowedEntrypoints = new Set(["index.js", "server.js"]);
+  const top = readdirSync(PLUGIN).filter((name) => name.endsWith(".js") && !allowedEntrypoints.has(name));
   for (const name of top) issues.push("unexpected entrypoint next to index.js: " + name);
 
   const files = walk(PLUGIN).filter((path) => /\.(js|mjs|cjs)$/.test(path));

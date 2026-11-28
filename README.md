@@ -34,7 +34,14 @@ door OpenCode **overgeslagen**; het moet een map zijn met `package.json` +
 `index.js`.
 
 Geverifieerd op **opencode v2.4.2** met Node v22.22.0. Zie
-[`docs/api-notes.md`](docs/api-notes.md) voor alle feitelijke API-bevindingen.
+[`docs/api-notes.md`](docs/api-notes.md) voor alle feitelijke API-bevindingen en
+[`docs/vendor-docs.md`](docs/vendor-docs.md) voor de geverifieerde key-formaten.
+
+**Afwijking van de brief, maar volgens de v2-spec:** `plugin/server.js` is een
+re-export van `index.js`. De officiële builddocs noemen `server` (anders
+`index`) als root-entrypoint voor de server-part; `opencode plugin add` vereist
+dat entrypoint voor git-packages. Er zijn geen `tui.js`/`rpc.js` en `index.js`
+blijft de enige plaats met de echte wiring en export.
 
 ## Opties
 
