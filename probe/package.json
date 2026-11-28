@@ -1,0 +1,6 @@
+{
+  "name": "secret-guard-fase0-probe",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module"
+}

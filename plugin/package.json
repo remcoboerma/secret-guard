@@ -1,0 +1,10 @@
+{
+  "name": "secret-guard",
+  "version": "0.1.0",
+  "description": "Redacts secrets before they reach the model; restores them only in allowed tool calls.",
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "secret-guard-repo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/unit/*.test.js",
+    "test:unit": "node --test test/unit/*.test.js",
+    "check": "node scripts/check-no-deps.js"
+  }
+}
