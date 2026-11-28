@@ -291,6 +291,34 @@ test("transform-wrapper: one keer wrappen, replays zijn idempotent", async (t) =
   assert.ok(findTokens(result.output).length === 1);
 });
 
+test("cache: memo per bericht en per registry.version", async (t) => {
+  const s = setup(t);
+  let scans = 0;
+  s.ruleset.push({ id: "spy", kind: "spy", priority: 1, source: "brief", match() { scans++; return []; } });
+  await s.hooks.register();
+
+  const message = { id: "m1", role: "user", content: [{ type: "text", text: "geheim " + canary.ghToken() }] };
+  const event = { sessionID: "s-cache", system: [], messages: [message] };
+
+  await s.emit("context", event);
+  const first = scans;
+  assert.ok(first >= 1, "eerste context moet scannen");
+
+  await s.emit("context", event);
+  const second = scans - first;
+  assert.ok(second === 0, "ongewijzigd bericht moet uit de memo komen");
+
+  message.content[0].text = "ander geheim " + canary.ghToken();
+  await s.emit("context", event);
+  const third = scans - first - second;
+  assert.ok(third >= 1, "gewijzigd bericht moet opnieuw scannen");
+
+  s.registry.add(canary.highEntropy(40), { name: "CANARY" });
+  await s.emit("context", event);
+  const fourth = scans - first - second - third;
+  assert.ok(fourth >= 1, "registry.version-wijziging moet opnieuw scannen");
+});
+
 test("cleanup disposed alle registrations", async (t) => {
   const s = setup(t);
   await s.hooks.register();

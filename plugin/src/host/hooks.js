@@ -55,12 +55,28 @@ export function createHooks(options, deps) {
     return walkMutate(value, (s) => redactText(s, meta).text);
   }
 
-  /** @param {any} message */
+  /**
+   * Goedkope signature: id, rol, aantal parts en een FNV-1a-hash over
+   * lengte + begin/eind van elke tekst. Na redactie is de hash stabiel,
+   * maar een echte tekstwijziging geeft een andere hash.
+   * @param {any} message
+   */
   function signature(message) {
     if (!message || typeof message !== "object") return "";
+    let hash = 2166136261;
+    const feed = (text) => {
+      const sample = text.slice(0, 64) + text.slice(-64) + ":" + text.length;
+      for (let i = 0; i < sample.length; i++) {
+        hash ^= sample.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+    };
     const content = message.content;
-    // Stabiliteit vóór én na redactie: geen tekstlengte in de signature.
-    return `${message.id || ""}:${message.role || ""}:${Array.isArray(content) ? content.length : 0}`;
+    const parts = Array.isArray(content) ? content : [];
+    for (const part of parts) {
+      if (part && typeof part.text === "string") feed(part.text);
+    }
+    return `${message.id || ""}:${message.role || ""}:${parts.length}:${hash >>> 0}`;
   }
 
   function promptHandler(event) {
@@ -80,7 +96,9 @@ export function createHooks(options, deps) {
           const cached = memo.get(message);
           if (cached && cached.version === registry.version && cached.sig === sig) continue;
           redactInPlace(message, meta);
-          memo.set(message, { version: registry.version, sig });
+          // Sla de signature van de geresulteerde tekst op, zodat een tweede
+          // aanroep met dezelfde (al geredigeerde) inhoud wél raak heeft.
+          memo.set(message, { version: registry.version, sig: signature(message) });
         }
       }
       if (event.tools && typeof event.tools === "object") {
