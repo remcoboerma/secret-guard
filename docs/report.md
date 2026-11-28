@@ -93,6 +93,24 @@ Enige functionele correcties: `sk_org_`-regel voor Stripe en
 Hetzner is bewust **geen** kale 64-hex-regel toegevoegd (FP-3: git-SHA's);
 dekking via `HCLOUD_TOKEN` en de registry.
 
+## Installatie in de actieve instance
+
+- Voor publicatie: `git grep` op volledige key-literals → geen treffers;
+  `.env` niet getrackt; FP-corpus 0; `check-no-deps` OK. Na publicatie hetzelfde
+  opnieuw gecontroleerd.
+- Repo: `https://github.com/remcoboerma/secret-guard` (public, MIT).
+- `opencode plugin add git+https://github.com/remcoboerma/secret-guard.git#<commit>`
+  → geïnstalleerd en toegevoegd aan `~/.config/opencode/opencode.json`
+  (gepind op een volledige commit-hash, dus geen automatische updates).
+- `opencode reload` → `Configuration reloaded`. De plugin-log toont daarna
+  `redact`-events vanuit `context` in de actieve sessie: bevestiging dat de
+  hook echt draait. Er zijn geen secretwaarden in het log.
+- Afwijking van harde randvoorwaarde 7 (toegestaan door de gebruiker):
+  `plugin/server.js` is een zuivere re-export van `index.js`, omdat
+  `opencode plugin add` een server-entrypoint vereist. De officiële v2-builddocs
+  noemen `server` (anders `index`) als root-entrypoint; de wiring blijft in
+  `index.js`.
+
 ## Fase 5 — optioneel
 
 **Niet gedaan**, zoals afgesproken: versleutelde vault-persistentie, het
