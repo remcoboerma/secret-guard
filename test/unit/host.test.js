@@ -201,6 +201,24 @@ test("H-1 http.request herschrijft JSON-body en verwijdert content-length", asyn
   assert.ok(s.logger.logs.some((l) => l.event === "http_body"));
 });
 
+test("H-1 JSON-scalar body wordt ook geredigeerd", async (t) => {
+  const s = setup(t);
+  await s.hooks.register();
+  const secret = canary.ghToken();
+  const event = {
+    sessionID: "s1",
+    request: new Request("http://127.0.0.1:1/v1", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify("token=" + secret),
+    }),
+  };
+  await s.emit("http.request", event);
+  const result = await event.request.text();
+  assert.ok(!result.includes(secret));
+  assert.ok(result.includes("[[REDACTED:"));
+});
+
 test("H-1 expliciete block bij ongeldige JSON geeft korte melding", async (t) => {
   const s = setup(t, { onBodyParseFailure: "block" });
   await s.hooks.register();

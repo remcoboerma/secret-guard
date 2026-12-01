@@ -147,7 +147,8 @@ export function createHooks(options, deps) {
       logger.log({ event: "http_parse_failure", reason: "binary-body:" + contentType.slice(0, 24), tool: "http.request", sessionID: event.sessionID });
       return;
     }
-    const jsonLike = contentType.includes("json") && /^\s*[{[]/.test(body);
+    // Ook JSON-scalars ("...", null, getallen) zijn geldige bodies.
+    const jsonLike = contentType.includes("json");
     const textLike = /^text\/|x-www-form-urlencoded|xml|graphql/.test(contentType);
     if (!jsonLike && !textLike) {
       logger.log({ event: "http_parse_failure", reason: "non-json:" + contentType.slice(0, 24), tool: "http.request", sessionID: event.sessionID });
