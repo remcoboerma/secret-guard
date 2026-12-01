@@ -201,10 +201,14 @@ test("H-1 http.request herschrijft JSON-body en verwijdert content-length", asyn
   assert.ok(s.logger.logs.some((l) => l.event === "http_body"));
 });
 
-test("H-1 parsefout blokkeert standaard met korte melding", async (t) => {
-  const s = setup(t);
+test("H-1 expliciete block bij ongeldige JSON geeft korte melding", async (t) => {
+  const s = setup(t, { onBodyParseFailure: "block" });
   await s.hooks.register();
-  const request = new Request("http://127.0.0.1:1/v1", { method: "POST", body: "not json" });
+  const request = new Request("http://127.0.0.1:1/v1", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "{not json",
+  });
   let error;
   try {
     await s.emit("http.request", { sessionID: "s1", request });
@@ -213,6 +217,34 @@ test("H-1 parsefout blokkeert standaard met korte melding", async (t) => {
   }
   assert.ok(error instanceof Error);
   assert.ok(!String(error.message).includes("not json"));
+});
+
+test("H-1 niet-JSON en binaire bodies crashen niet (default regex-fallback)", async (t) => {
+  const s = setup(t);
+  await s.hooks.register();
+  const secret = canary.ghToken();
+
+  const textRequest = new Request("http://127.0.0.1:1/v1", {
+    method: "POST",
+    headers: { "content-type": "text/plain" },
+    body: "token=" + secret,
+  });
+  const textEvent = { sessionID: "s1", request: textRequest };
+  await s.emit("http.request", textEvent);
+  assert.ok(!(await textEvent.request.text()).includes(secret));
+
+  const binaryRequest = new Request("http://127.0.0.1:1/v1", {
+    method: "POST",
+    headers: { "content-type": "application/zstd" },
+    body: "binarypayload",
+  });
+  let error;
+  try {
+    await s.emit("http.request", { sessionID: "s2", request: binaryRequest });
+  } catch (err) {
+    error = err;
+  }
+  assert.ok(error === undefined, "binary body must not throw");
 });
 
 test("U-1/U-2/U-3/U-4 policy via execute.before", async (t) => {

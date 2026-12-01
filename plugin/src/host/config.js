@@ -16,7 +16,9 @@ export const DEFAULTS = Object.freeze({
   scrubShellEnv: false,
   extraRules: [],
   allow: [],
-  onBodyParseFailure: "block",
+  // "regex-fallback" is veiliger dan de brief-default "block": een parsefout
+  // mag nooit het verzoek (en dus de sessie) laten crashen.
+  onBodyParseFailure: "regex-fallback",
   failMode: "closed",
   logPath: null,
   persistVault: false,

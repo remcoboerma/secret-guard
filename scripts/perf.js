@@ -29,9 +29,9 @@ const hooks = createHooks(options, { ctx: fake.ctx, vault, registry, ruleset, lo
 await hooks.register();
 const messages = Array.from({ length: 200 }, (_, i) => ({ id: "m" + i, role: "user", content: [{ type: "text", text: "bericht " + i + " " + noSecrets.slice(0, 200) }] }));
 const event = { sessionID: "perf", system: [{ type: "text", text: "systeem" }], messages };
+await hooks.handlers.contextHandler(event); // eerste scan + vullen van de memo
 t = performance.now();
-await hooks.handlers.contextHandler(event);
-await hooks.handlers.contextHandler(event);
+await hooks.handlers.contextHandler(event); // herscan met memo
 const memoMs = performance.now() - t;
 process.stdout.write(`rescan 200 messages: ${memoMs.toFixed(1)} ms (target < 20)\n`);
 

@@ -62,7 +62,7 @@ onbekende sleutels en ongeldige waarden worden één keer gelogd en genegeerd.
 | `scrubShellEnv` | `false` | Verwijder gevoelige variabelen uit `event.env`. Kan workflows breken. |
 | `extraRules` | `[]` | Eigen regexen (`{ name, pattern, flags?, valueGroup?, action? }`). |
 | `allow` | `[]` | Regex-strings van waarden die nooit geredigeerd worden. |
-| `onBodyParseFailure` | `"block"` | `block` of `regex-fallback` voor niet-JSON request-bodies. |
+| `onBodyParseFailure` | `"regex-fallback"` | `regex-fallback` (veilig) of `block` (expliciet) bij ongeldige JSON. Andere content-types worden nooit als JSON geparsed. |
 | `failMode` | `"closed"` | Altijd `closed`; een andere waarde wordt geweigerd. |
 | `logPath` | `null` | Default `$XDG_STATE_HOME/secret-guard/events.jsonl`. |
 | `persistVault` | `false` | Fase 5, nog niet geïmplementeerd. |

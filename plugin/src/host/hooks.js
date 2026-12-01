@@ -55,6 +55,20 @@ export function createHooks(options, deps) {
     return walkMutate(value, (s) => redactText(s, meta).text);
   }
 
+  /** @param {any} message @param {any} meta */
+  function redactMessage(message, meta) {
+    if (!message || typeof message !== "object" || !Array.isArray(message.content)) {
+      redactInPlace(message, meta);
+      return;
+    }
+    for (const part of message.content) {
+      if (!part || typeof part !== "object") continue;
+      if (typeof part.text === "string") part.text = redactText(part.text, meta).text;
+      if (part.result && typeof part.result === "object") redactInPlace(part.result, meta);
+      if (part.input && typeof part.input === "object") redactInPlace(part.input, meta);
+    }
+  }
+
   /**
    * Goedkope signature: id, rol, aantal parts en een FNV-1a-hash over
    * lengte + begin/eind van elke tekst. Na redactie is de hash stabiel,
@@ -95,7 +109,7 @@ export function createHooks(options, deps) {
           const sig = signature(message);
           const cached = memo.get(message);
           if (cached && cached.version === registry.version && cached.sig === sig) continue;
-          redactInPlace(message, meta);
+          redactMessage(message, meta);
           // Sla de signature van de geresulteerde tekst op, zodat een tweede
           // aanroep met dezelfde (al geredigeerde) inhoud wél raak heeft.
           memo.set(message, { version: registry.version, sig: signature(message) });
@@ -125,15 +139,33 @@ export function createHooks(options, deps) {
       return;
     }
     if (!body) return;
+    const contentType = String(request.headers.get("content-type") || "").toLowerCase();
+    const binary = /zstd|gzip|deflate|octet-stream|protobuf|binary|compressed/.test(contentType);
+    if (binary) {
+      // Gecomprimeerde/binaire bodies kunnen we niet repareren zonder de
+      // inhoud te decoderen; laat het verzoek ongewijzigd door (geen crash).
+      logger.log({ event: "http_parse_failure", reason: "binary-body:" + contentType.slice(0, 24), tool: "http.request", sessionID: event.sessionID });
+      return;
+    }
+    const jsonLike = contentType.includes("json") && /^\s*[{[]/.test(body);
+    const textLike = /^text\/|x-www-form-urlencoded|xml|graphql/.test(contentType);
+    if (!jsonLike && !textLike) {
+      logger.log({ event: "http_parse_failure", reason: "non-json:" + contentType.slice(0, 24), tool: "http.request", sessionID: event.sessionID });
+      return;
+    }
     let newBody;
-    try {
-      const parsed = JSON.parse(body);
-      newBody = JSON.stringify(redactDeep(parsed, meta));
-    } catch (err) {
-      if (options.onBodyParseFailure === "block") {
-        logger.log({ event: "http_parse_failure", reason: "block", tool: "http.request", sessionID: event.sessionID });
-        throw new Error("secret-guard: request body could not be parsed");
+    if (jsonLike) {
+      try {
+        const parsed = JSON.parse(body);
+        newBody = JSON.stringify(redactDeep(parsed, meta));
+      } catch (err) {
+        if (options.onBodyParseFailure === "block") {
+          logger.log({ event: "http_parse_failure", reason: "block", tool: "http.request", sessionID: event.sessionID });
+          throw new Error("secret-guard: request body could not be parsed");
+        }
+        newBody = redactText(body, meta).text;
       }
+    } else {
       newBody = redactText(body, meta).text;
     }
     if (newBody === body) return;

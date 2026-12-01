@@ -74,10 +74,18 @@ dankzij memo per `registry.version`) en `scripts/fp-corpus.js` (0 findings).
 Scanvensters: 4 MiB enkel, daarna 256 KiB met 4 KiB overlap; gebruikersregels
 64 KiB met 512 bytes overlap.
 
-**Cache-aantoning:** met een teller in een spy-regel: 4 detect-aanroepen voor
-een nieuw bericht, 0 voor hetzelfde ongewijzigde bericht (cache-hit), 4 na een
-tekstwijziging en 4 na verhoging van `registry.version`. De signature is een
+**Cache-aantoning:** met een teller in een spy-regel: detect-aanroepen voor een
+nieuw bericht, 0 voor hetzelfde ongewijzigde bericht (cache-hit), opnieuw bij
+een tekstwijziging of verhoging van `registry.version`. De signature is een
 goedkope lengte-hash over begin/eind van de tekst, opgeslagen ná redactie.
+Context-redactie beperkt zich tot `text`, `result` en `input` van parts (niet
+`id`/`role`/`type`), waardoor de herscan ~2 ms blijft.
+
+**Fix na OpenCode 2.4.3:** `http.request` controleert nu content-type; alleen
+JSON-achtige bodies worden als JSON geparsed, tekstbodies krijgen
+regex-fallback, binaire/gecomprimeerde bodies gaan onaangeraakt door. Default
+`onBodyParseFailure` is `regex-fallback` in plaats van `block` (zie
+`open-questions.md`, Q7).
 
 **Bewust niet gedaan:** het scannen van willekeurige systeemtextbestanden
 buiten de werkmap — zie `test/fp-corpus.md`.

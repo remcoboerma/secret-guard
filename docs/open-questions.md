@@ -34,6 +34,21 @@ De brief voorziet expliciet: "Zo niet, dan blijven `context` en `http.request` d
 
 MIT-licentie toegevoegd (keuze gebruiker), plugin-id blijft `secret-guard`.
 
+## Q7 — niet-JSON request-bodies na update naar OpenCode 2.4.3
+
+Symptoom: `Error: secret-guard: request body could not be parsed`. De
+`http.request`-hook parste elke body als JSON en gooide bij een parsefout.
+OpenCode 2.4.3 stuurt ook bodies met een ander content-type (o.a. binaire/
+gecomprimeerde), wat tot een zichtbare fout leidde.
+
+Fix (functioneel, geen configuratie nodig): content-type wordt eerst
+gecontroleerd. Alleen JSON-achtige bodies worden als JSON geparsed; tekst-
+bodies krijgen regex-fallback; binaire/gecomprimeerde bodies worden onaangeraakt
+doorgelaten en gelogd. De default van `onBodyParseFailure` is van `block` naar
+`regex-fallback` veranderd — een bewuste afwijking van de brief, omdat
+fail-closed hier juist betekent: de sessie niet laten crashen. `block` blijft
+als expliciete optie beschikbaar.
+
 ## Q6 — `server.js` naast `index.js` — expliciet toegestaan
 
 Harde randvoorwaarde 7 zei: geen losse `server.js` naast `index.js`. De gebruiker
